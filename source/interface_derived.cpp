@@ -432,13 +432,22 @@ void MainFrameDerived::OpenProject(const long& index){
         auto editorPath = editor.executablePath();
         //check that the unity editor exists at that location
         if (filesystem::exists(editorPath)) {
-            
-            string cmd = "\"" + editorPath.string() + "\" -projectpath \"" + p.path.string() + "\"";
-            
-            //start the process
-            launch_process(cmd);
-            
-            return;
+
+            #if defined __linux__
+                // Hardcode GDK_SCALE=2 and GDK_DPI_SCALE=0.875 for a net 1.75 scaling
+                // This targets HiDPI scaling for Unity Editor on Linux.
+                std::string cmd = "GDK_SCALE=2 GDK_DPI_SCALE=0.5 XCURSOR_SIZE=24 \"";
+            #else
+                std::string cmd = "\"";
+            #endif
+
+                // Append the rest of the Unity Editor command
+                cmd += editorPath.string() + "\" -projectpath \"" + p.path.string() + "\"";
+
+                //start the process
+                launch_process(cmd);
+
+                return;
         }
     }
 
@@ -473,14 +482,24 @@ const char* const PlatToStr(TargetPlatform plat) {
  @param p the project to open
  @param e the editor version to use when opening the project
  */
-void MainFrameDerived::OpenProject(const project& p, const editor& e, TargetPlatform plat){
-	string cmd = "\"" + e.executablePath().string() + "\" -projectpath \"" + p.path.string() + "\"";
-    if (plat != TargetPlatform::CurrentPlatform) {
-        auto str = PlatToStr(plat);
-        cmd += std::format(" -buildTarget {}", str);
-    }
-	launch_process(cmd);
-}
+ void MainFrameDerived::OpenProject(const project& p, const editor& e, TargetPlatform plat){
+ #if defined __linux__
+     // Hardcode GDK_SCALE=2 and GDK_DPI_SCALE=0.875 for a net 1.75 scaling
+     // This targets HiDPI scaling for Unity Editor on Linux.
+     std::string cmd = "GDK_SCALE=2 GDK_DPI_SCALE=0.5 XCURSOR_SIZE=24 \"";
+ #else
+     std::string cmd = "\"";
+ #endif
+
+     // Append the rest of the Unity Editor command
+     cmd += e.executablePath().string() + "\" -projectpath \"" + p.path.string() + "\"";
+
+     if (plat != TargetPlatform::CurrentPlatform) {
+         auto str = PlatToStr(plat);
+         cmd += std::format(" -buildTarget {}", str);
+     }
+     launch_process(cmd);
+ }
 
 MainFrameDerived::~MainFrameDerived()
 {
